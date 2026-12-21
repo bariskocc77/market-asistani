@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Market Asistanı" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Market Asistanı — Polonya Akıllı Alışveriş & Yemek Planlayıcı</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            bgBase: '#0b0f14',
+            bgCard: '#141923',
+            bgCardHover: '#1b2230',
+            borderSubtle: '#232b3b',
+            neonEmerald: '#10b981',
+            neonAmber: '#f59e0b',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0f14;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bg-grid {
+      background-image: linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    .glass-card {
+      background: rgba(20, 25, 35, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    /* Neon glow selection states */
+    .glow-emerald {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.36), inset 0 0 12px rgba(16, 185, 129, 0.12);
+    }
+    .glow-amber {
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.36), inset 0 0 12px rgba(245, 158, 11, 0.12);
+    }
+    .glow-icon-emerald { filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.85)); }
+    .glow-icon-amber { filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.85)); }
+
+    /* Kitchen SVG appliance transitions */
+    .kitchen-appliance { cursor: pointer; transition: all 0.25s ease; }
+    .kitchen-appliance .app-body { transition: all 0.25s ease; }
+    .kitchen-appliance:hover .app-body { filter: brightness(1.18); }
+    .kitchen-appliance.selected {
+      filter: drop-shadow(0 0 14px rgba(16, 185, 129, 0.9)) drop-shadow(0 0 6px rgba(16, 185, 129, 0.7));
+    }
+    .kitchen-appliance.selected .app-outline {
+      stroke: #34d399 !important;
+      stroke-width: 2.5px !important;
+    }
+    .kitchen-appliance.selected .app-label-bg {
+      fill: #059669 !important;
+      stroke: #6ee7b7 !important;
+    }
+    .kitchen-appliance.selected .app-label-text {
+      fill: #ffffff !important;
+      font-weight: 700;
+    }
+
+    /* Range slider */
+    input[type=range] { -webkit-appearance: none; background: transparent; }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 6px; border-radius: 9999px; background: #232b3b;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; height: 22px; width: 22px; border-radius: 50%;
+      background: #10b981; margin-top: -8px;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.75);
+      border: 2px solid #ecfdf5; cursor: pointer;
+    }
+
+    /* Animations */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .step-enter { animation: fadeSlideIn 0.28s ease-out forwards; }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-enter { animation: modalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.08); opacity: 0.5; }
+    }
+    .pulse-glow { animation: pulseGlow 1.8s infinite ease-in-out; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f14; }
+    ::-webkit-scrollbar-thumb { background: #232b3b; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="bg-bgBase bg-grid min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 right-5 z-[60] hidden items-center gap-2.5 px-4 py-3 rounded-xl glass-card border border-emerald-500/40 text-sm text-gray-100 shadow-2xl">
+    <span id="toast-icon" class="text-emerald-400">✓</span>
+    <span id="toast-msg">İşlem başarılı</span>
+  </div>
+
+  <!-- Recipe Detail Modal -->
+  <div id="recipe-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md" onclick="if(event.target === this) closeRecipeModal()">
+    <div id="recipe-modal-panel" class="modal-enter w-full max-w-4xl max-h-[92vh] bg-[#111620] border border-borderSubtle rounded-2xl shadow-2xl overflow-hidden flex flex-col"></div>
+  </div>
+
+  <!-- Backup / Storage Modal -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md" onclick="if(event.target === this) closeBackupModal()">
+    <div id="backup-modal-panel" class="modal-enter w-full max-w-xl bg-[#111620] border border-borderSubtle rounded-2xl shadow-2xl overflow-hidden flex flex-col"></div>
+  </div>
+
+  <!-- PWA Add to Home Screen Modal -->
+  <div id="pwa-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md" onclick="if(event.target === this) closePwaModal()">
+    <div class="modal-enter w-full max-w-lg bg-[#111620] border border-borderSubtle rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-[#0b0f14] border-b border-borderSubtle flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">📱</span>
+          <h3 class="text-base font-bold text-white">Ana Ekrana Ekle (Uygulama Gibi Kullan)</h3>
+        </div>
+        <button onclick="closePwaModal()" class="w-8 h-8 rounded-lg bg-bgCard hover:bg-bgCardHover border border-borderSubtle text-gray-300 flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm text-gray-300">
+        <p class="text-xs text-gray-400">Bu siteyi telefonunun ana ekranına ekleyerek adres çubuğu olmadan tam ekran, normal bir mobil uygulama gibi açabilirsin.</p>
+        <div class="p-4 rounded-xl bg-bgCard border border-borderSubtle space-y-2">
+          <div class="font-bold text-white flex items-center gap-2"><span></span> iPhone (Safari)</div>
+          <ol class="list-decimal list-inside text-xs text-gray-300 space-y-1.5 leading-relaxed">
+            <li>Sayfayı <strong class="text-white">Safari</strong> tarayıcısında aç.</li>
+            <li>Alttaki <strong class="text-emerald-400">Paylaş</strong> (kare içinde yukarı ok) simgesine dokun.</li>
+            <li>Aşağı kaydırıp <strong class="text-amber-300">"Ana Ekrana Ekle"</strong> seçeneğine dokun.</li>
+            <li>Sağ üstteki <strong class="text-white">Ekle</strong> butonuna bas.</li>
+          </ol>
+        </div>
+        <div class="p-4 rounded-xl bg-bgCard border border-borderSubtle space-y-2">
+          <div class="font-bold text-white flex items-center gap-2"><span>🤖</span> Android (Chrome)</div>
+          <ol class="list-decimal list-inside text-xs text-gray-300 space-y-1.5 leading-relaxed">
+            <li>Sayfayı <strong class="text-white">Chrome</strong> tarayıcısında aç.</li>
+            <li>Sağ üstteki <strong class="text-emerald-400">Üç Nokta (⋮)</strong> menüsüne dokun.</li>
+            <li><strong class="text-amber-300">"Ana ekrana ekle"</strong> veya <strong class="text-amber-300">"Uygulamayı yükle"</strong> seçeneğine dokun.</li>
+          </ol>
+        </div>
+        <button onclick="closePwaModal()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-sm font-bold transition-all">Anladım</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header & Clickable Stepper -->
+  <header class="sticky top-0 z-40 bg-[#0b0f14]/92 backdrop-blur-md border-b border-borderSubtle">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="goToStep(1)">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex-shrink-0 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-none truncate">Market Asistanı</h1>
+            <p class="text-[10px] sm:text-[11px] text-gray-400 mt-0.5 truncate">Polonya Akıllı Alışveriş & Yemek</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <!-- Saved Badge -->
+          <div id="saved-badge" class="hidden sm:flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full transition-all">
+            <span>Kaydedildi ✓</span>
+          </div>
+          <!-- PWA Help Button -->
+          <button onclick="openPwaModal()" title="Ana Ekrana Ekle" class="px-2.5 py-1.5 rounded-xl bg-bgCard hover:bg-bgCardHover border border-borderSubtle text-gray-200 text-xs font-medium flex items-center gap-1 transition-all">
+            <span>📱</span><span class="hidden md:inline">Yükle</span>
+          </button>
+          <!-- Backup / Storage Button -->
+          <button onclick="openBackupModal()" title="Hafıza & Yedekle" class="px-2.5 py-1.5 rounded-xl bg-bgCard hover:bg-bgCardHover border border-borderSubtle text-amber-300 text-xs font-semibold flex items-center gap-1 transition-all">
+            <span>💾</span><span class="hidden sm:inline">Yedekle</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Clickable 6-Step Stepper -->
+      <div id="stepper-bar" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 pb-28">
+    <div id="app-content" class="step-enter"></div>
+  </main>
+
+  <!-- Sticky Bottom Navigation Bar -->
+  <footer id="nav-footer" class="fixed bottom-0 left-0 right-0 z-40 bg-[#0b0f14]/95 backdrop-blur-md border-t border-borderSubtle">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+      <button id="btn-back" onclick="prevStep()" class="px-4 sm:px-5 py-2.5 rounded-xl bg-bgCard hover:bg-bgCardHover border border-borderSubtle text-gray-200 text-sm font-medium transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Geri
+      </button>
+
+      <div id="footer-hint" class="hidden sm:block text-xs text-gray-400 text-center"></div>
+
+      <button id="btn-next" onclick="nextStep()" class="px-5 sm:px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-sm font-bold transition-all shadow-lg shadow-emerald-500/25 flex items-center gap-2">
+        <span id="btn-next-label">İleri</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // PWA DYNAMIC MANIFEST (Single-file ready)
+    // =========================================================================
+    (function setupDynamicPwaManifest() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0b0f14"/><rect x="16" y="16" width="160" height="160" rx="32" fill="#10b981" opacity="0.18" stroke="#10b981" stroke-width="6"/><text x="96" y="122" text-anchor="middle" font-size="88">🛒</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const manifest = {
+          name: 'Market Asistanı — Polonya Akıllı Alışveriş',
+          short_name: 'MarketAsistan',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0b0f14',
+          theme_color: '#0b0f14',
+          icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+      } catch (e) {
+        console.warn('Manifest could not be injected:', e);
+      }
+    })();
+
+    // =========================================================================
+    // CONSTANTS & DATA
+    // =========================================================================
+    const STORAGE_KEY = 'market_asistani_polonya_v2';
+    const STEPS = [
+      { id: 1, short: 'Mutfak', icon: '🍳' },
+      { id: 2, short: 'Kiler', icon: '🧂' },
+      { id: 3, short: 'Bütçe & Diyet', icon: '💪' },
+      { id: 4, short: 'Market & Gün', icon: '🏪' },
+      { id: 5, short: 'Yemek Planı', icon: '📅' },
+      { id: 6, short: 'Liste & Aktüel', icon: '🛒' },
+    ];
+
+    const DEFAULT_STATE = {
+      step: 1,
+      appliances: ['ocak', 'tava', 'tencere', 'firin', 'kettle'],
+      pantry: ['zeytinyagi', 'tuz', 'karabiber', 'kirmizi_toz', 'sarimsak_tozu'],
+      budget: 200,
+      people: 2,
+      allergens: ['none'],
+      diets: ['saglikli'],
+      market: 'biedronka',
+      days: ['Pazartesi', 'Salı', 'Çarşamba'],
+      mealPlan: [],
+      checkedItems: {},
+      completedSteps: {},
+      showSkipped: false,
+      lastSaved: null,
+    };
+
+    const state = {
+      ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+      // Transient UI state (not persisted)
+      isAnalyzing: false,
+      modalOpen: false,
+      modalRecipe: null,
+      modalDayIdx: null,
+      modalMealType: null,
+      modalGalleryIdx: 0,
+      modalPlaying: false,
+      modalPlayTimer: null,
+    };
+
+    const APPLIANCES = [
+      { id: 'ocak', name: 'Ocak', icon: '🔥' },
+      { id: 'firin', name: 'Fırın', icon: '♨️' },
+      { id: 'airfryer', name: 'Airfryer', icon: '💨' },
+      { id: 'tava', name: 'Tava', icon: '🍳' },
+      { id: 'tencere', name: 'Tencere Seti', icon: '🍲' },
+      { id: 'mikrodalga', name: 'Mikrodalga', icon: '📡' },
+      { id: 'blender', name: 'Blender', icon: '🥤' },
+      { id: 'tost', name: 'Tost Makinesi', icon: '🥪' },
+      { id: 'grill', name: 'Izgara / Grill', icon: '🥩' },
+      { id: 'kettle', name: 'Su Isıtıcı', icon: '🫖' },
+    ];
+
+    const PANTRY_GROUPS = [
+      {
+        title: 'Yağlar', color: 'amber',
+        items: [
+          { id: 'zeytinyagi', name: 'Zeytinyağı', pl: 'Oliwa z oliwek', svg: 'oil_green' },
+          { id: 'aycicek', name: 'Ayçiçek Yağı', pl: 'Olej słonecznikowy', svg: 'oil_yellow' },
+          { id: 'tereyagi', name: 'Tereyağı', pl: 'Masło', svg: 'butter' },
+        ]
+      },
+      {
+        title: 'Temel Malzemeler', color: 'emerald',
+        items: [
+          { id: 'tuz', name: 'Tuz', pl: 'Sól', svg: 'salt' },
+          { id: 'seker', name: 'Şeker', pl: 'Cukier', svg: 'sugar' },
+          { id: 'un', name: 'Un', pl: 'Mąka', svg: 'flour' },
+          { id: 'pirinc_kiler', name: 'Pirinç', pl: 'Ryż', svg: 'rice' },
+          { id: 'makarna_kiler', name: 'Makarna', pl: 'Makaron', svg: 'pasta' },
+          { id: 'sirke', name: 'Sirke', pl: 'Ocet', svg: 'vinegar' },
+          { id: 'soya', name: 'Soya Sosu', pl: 'Sos sojowy', svg: 'soy' },
+          { id: 'salca', name: 'Salça', pl: 'Koncentrat pomidorowy', svg: 'paste' },
+        ]
+      },
+      {
+        title: 'Baharatlar', color: 'amber',
+        items: [
+          { id: 'karabiber', name: 'Karabiber', pl: 'Pieprz czarny', svg: 'spice_dark' },
+          { id: 'kirmizi_toz', name: 'Paprika / Toz Biber', pl: 'Papryka słodka', svg: 'spice_red' },
+          { id: 'pul_biber', name: 'Pul Biber', pl: 'Papryka płatki', svg: 'spice_flakes' },
+          { id: 'kimyon', name: 'Kimyon', pl: 'Kmin rzymski', svg: 'spice_brown' },
+          { id: 'kekik', name: 'Kekik', pl: 'Oregano', svg: 'spice_green' },
+          { id: 'sarimsak_tozu', name: 'Sarımsak Tozu', pl: 'Czosnek granulowany', svg: 'spice_cream' },
+          { id: 'sogan_tozu', name: 'Soğan Tozu', pl: 'Cebula suszona', svg: 'spice_light' },
+          { id: 'kori', name: 'Köri', pl: 'Curry', svg: 'spice_yellow' },
+          { id: 'nane', name: 'Nane', pl: 'Mięta suszona', svg: 'spice_mint' },
+        ]
+      }
+    ];
+
+    const PANTRY_NAME_MAP = {
+      zeytinyagi: 'Zeytinyağı', aycicek: 'Ayçiçek Yağı', tereyagi: 'Tereyağı',
+      tuz: 'Tuz', seker: 'Şeker', un: 'Un', pirinc_kiler: 'Pirinç', makarna_kiler: 'Makarna',
+      sirke: 'Sirke', soya: 'Soya Sosu', salca: 'Salça',
+      karabiber: 'Karabiber', kirmizi_toz: 'Kırmızı Toz Biber', pul_biber: 'Pul Biber',
+      kimyon: 'Kimyon', kekik: 'Kekik', sarimsak_tozu: 'Sarımsak Tozu',
+      sogan_tozu: 'Soğan Tozu', kori: 'Köri', nane: 'Nane',
+    };
+
+    const ALLERGENS = [
+      { id: 'none', name: 'Yok', desc: 'Tüm besinler', icon: '✨' },
+      { id: 'gluten', name: 'Gluten', desc: 'Buğday, arpa', icon: '🌾' },
+      { id: 'sut', name: 'Laktoz / Süt', desc: 'Süt, peynir', icon: '🥛' },
+      { id: 'kuruyemis', name: 'Kuruyemiş', desc: 'Fıstık, ceviz', icon: '🥜' },
+      { id: 'yumurta', name: 'Yumurta', desc: 'Yumurta içerir', icon: '🥚' },
+      { id: 'deniz', name: 'Deniz Ürünleri', desc: 'Balık, karides', icon: '🐟' },
+      { id: 'soya', name: 'Soya', desc: 'Soya sosu', icon: '🫘' },
+    ];
+
+    const DIETS = [
+      { id: 'protein', name: 'Yüksek Protein', desc: 'Sporcu & doyurucu', icon: '💪' },
+      { id: 'saglikli', name: 'Sağlıklı & Fit', desc: 'Hafif & sebze ağırlıklı', icon: '🥗' },
+      { id: 'ekonomik', name: 'Ekonomik & Pratik', desc: 'Hızlı & düşük maliyet', icon: '⚡' },
+      { id: 'ev_yemegi', name: 'Dengeli Ev Yemeği', desc: 'Klasik & besleyici', icon: '🍲' },
+      { id: 'vejetaryen', name: 'Vejetaryen', desc: 'Et & tavuksuz', icon: '🥦' },
+    ];
+
+    const MARKETS = [
+      { id: 'biedronka', name: 'Biedronka', desc: 'En yaygın indirim zinciri & güçlü aktüeller', color: 'from-amber-500 to-red-600', badge: 'Moja Biedronka', discountRate: 0.24, gazetkaUrl: 'https://www.biedronka.pl/pl/gazetki' },
+      { id: 'lidl', name: 'Lidl', desc: 'Taze ürünler & haftalık aktüel fırsatlar', color: 'from-blue-600 to-amber-500', badge: 'Lidl Plus', discountRate: 0.22, gazetkaUrl: 'https://www.lidl.pl/c/nasze-gazetki/s10008614' },
+      { id: 'auchan', name: 'Auchan', desc: 'Çoklu alım indirimleri & uygun fiyatlar', color: 'from-emerald-600 to-red-600', badge: 'Skarbonka', discountRate: 0.19, gazetkaUrl: 'https://www.auchan.pl/pl/gazetki' },
+      { id: 'carrefour', name: 'Carrefour', desc: 'Geniş marka çeşidi & hafta sonu kampanyaları', color: 'from-blue-500 to-red-500', badge: 'Mój Carrefour', discountRate: 0.18, gazetkaUrl: 'https://www.carrefour.pl/promocje/gazetki' },
+      { id: 'kaufland', name: 'Kaufland', desc: 'Büyük hipermarket & geniş ürün yelpazesi', color: 'from-red-600 to-red-800', badge: 'Kaufland Card', discountRate: 0.20, gazetkaUrl: 'https://www.kaufland.pl/gazetki.html' },
+      { id: 'dino', name: 'Dino', desc: 'Et & kasap reyonuyla öne çıkan yerel zincir', color: 'from-red-600 to-rose-700', badge: 'Yerel Fiyat', discountRate: 0.16, gazetkaUrl: 'https://marketdino.pl/gazetka' },
+      { id: 'netto', name: 'Netto', desc: 'Düzenli promosyonlar & temel gıdada ucuzluk', color: 'from-yellow-500 to-amber-600', badge: 'Netto Aktüel', discountRate: 0.17, gazetkaUrl: 'https://netto.pl/gazetka-promocyjna/' },
+      { id: 'zabka', name: 'Żabka', desc: 'Hızlı alışveriş & mahalle arası pratik ürünler', color: 'from-emerald-500 to-green-700', badge: 'Żappka', discountRate: 0.12, gazetkaUrl: 'https://www.zabka.pl/gazetka-promocyjna' },
+    ];
+
+    const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+    const RECIPES = [
+      { id: 'b1', type: 'breakfast', title: 'Avokadolu & Çırpılmış Yumurtalı Ekşi Maya', source: 'Instagram', appliance: 'tava', time: '12 dk', cal: '420 kcal', protein: '20g', allergens: ['gluten', 'yumurta'], diets: ['saglikli', 'protein'], ingredients: ['Yumurta', 'Avokado', 'Ekşi Maya Ekmek', 'Zeytinyağı', 'Tuz', 'Karabiber', 'Pul Biber'] },
+      { id: 'b2', type: 'breakfast', title: 'Yüksek Proteinli Yulaf Kasesi (Muz & Yoğurt)', source: 'TikTok Viral', appliance: 'kettle', time: '8 dk', cal: '390 kcal', protein: '22g', allergens: ['sut'], diets: ['protein', 'saglikli', 'vejetaryen', 'ekonomik'], ingredients: ['Yulaf Ezmesi', 'Yunan Yoğurdu (Skyr)', 'Muz', 'Bal', 'Tarçın'] },
+      { id: 'b3', type: 'breakfast', title: 'Klasik Türk Menemeni (Biberli & Domatesli)', source: 'YouTube', appliance: 'tava', time: '15 dk', cal: '340 kcal', protein: '16g', allergens: ['yumurta'], diets: ['saglikli', 'ekonomik', 'ev_yemegi', 'vejetaryen'], ingredients: ['Yumurta', 'Domates', 'Yeşil Biber', 'Tereyağı', 'Tuz', 'Karabiber', 'Pul Biber'] },
+      { id: 'b4', type: 'breakfast', title: 'Çıtır Tost Makinesinde Peynirli & Ispanaklı Wrap', source: 'TikTok Viral', appliance: 'tost', time: '7 dk', cal: '410 kcal', protein: '19g', allergens: ['gluten', 'sut'], diets: ['ekonomik', 'vejetaryen'], ingredients: ['Tortilla Lavaş', 'Kaşar / Gouda Peyniri', 'Bebek Ispanak', 'Tereyağı'] },
+      { id: 'b5', type: 'breakfast', title: 'Airfryer’da Sebzeli & Peynirli Fırın Yumurta', source: 'Instagram', appliance: 'airfryer', time: '14 dk', cal: '310 kcal', protein: '21g', allergens: ['yumurta', 'sut'], diets: ['protein', 'saglikli'], ingredients: ['Yumurta', 'Cherry Domates', 'Beyaz Peynir', 'Kekik', 'Zeytinyağı', 'Tuz'] },
+      { id: 'b6', type: 'breakfast', title: 'Yeşil Smoothie Bowl (Ispanak, Muz & Yulaf)', source: 'Instagram', appliance: 'blender', time: '5 dk', cal: '295 kcal', protein: '12g', allergens: [], diets: ['saglikli', 'vejetaryen'], ingredients: ['Muz', 'Bebek Ispanak', 'Yulaf Ezmesi', 'Badem Sütü', 'Bal'] },
+      { id: 'b7', type: 'breakfast', title: 'Fırında Lor Peynirli & Dereotlu Yulaflı Poğaça', source: 'YouTube', appliance: 'firin', time: '25 dk', cal: '360 kcal', protein: '18g', allergens: ['gluten', 'sut', 'yumurta'], diets: ['saglikli', 'protein', 'vejetaryen', 'ev_yemegi'], ingredients: ['Yulaf Ezmesi', 'Yumurta', 'Twaróg (Lor Peyniri)', 'Dereotu', 'Zeytinyağı'] },
+      { id: 'b8', type: 'breakfast', title: 'Pratik Mikrodalga Yulaf & Tarçınlı Elma', source: 'TikTok Viral', appliance: 'mikrodalga', time: '5 dk', cal: '310 kcal', protein: '10g', allergens: [], diets: ['ekonomik', 'vejetaryen', 'saglikli'], ingredients: ['Yulaf Ezmesi', 'Elma', 'Tarçın', 'Bal'] },
+      { id: 'd1', type: 'dinner', title: 'Airfryer Çıtır Tavuk Göğsü & Tatlı Patates', source: 'TikTok Viral', appliance: 'airfryer', time: '22 dk', cal: '520 kcal', protein: '46g', allergens: [], diets: ['protein', 'saglikli'], ingredients: ['Tavuk Göğsü', 'Tatlı Patates', 'Zeytinyağı', 'Kırmızı Toz Biber', 'Sarımsak Tozu', 'Tuz'] },
+      { id: 'd2', type: 'dinner', title: 'Kremalı Sarımsaklı Tavuklu Makarna', source: 'YouTube', appliance: 'tencere', time: '20 dk', cal: '590 kcal', protein: '38g', allergens: ['gluten', 'sut'], diets: ['protein', 'ekonomik', 'ev_yemegi'], ingredients: ['Tavuk Göğsü', 'Makarna', 'Krema', 'Sarımsak Tozu', 'Karabiber', 'Zeytinyağı'] },
+      { id: 'd3', type: 'dinner', title: 'Fırında Somon, Brokoli & Limonlu Patates', source: 'Instagram', appliance: 'firin', time: '28 dk', cal: '540 kcal', protein: '36g', allergens: ['deniz'], diets: ['protein', 'saglikli'], ingredients: ['Somon Fileto', 'Brokoli', 'Patates', 'Limon', 'Zeytinyağı', 'Kekik', 'Tuz'] },
+      { id: 'd4', type: 'dinner', title: 'Kıymalı & Salçalı Hızlı Pirinç Pilavı (One-Pot)', source: 'YouTube', appliance: 'tencere', time: '25 dk', cal: '560 kcal', protein: '32g', allergens: [], diets: ['protein', 'ekonomik', 'ev_yemegi'], ingredients: ['Dana Kıyma', 'Pirinç', 'Salça', 'Soğan', 'Ayçiçek Yağı', 'Kimyon', 'Tuz'] },
+      { id: 'd5', type: 'dinner', title: 'Nohutlu & Körili Sebze Sote + Bulgur', source: 'Instagram', appliance: 'tava', time: '18 dk', cal: '460 kcal', protein: '18g', allergens: ['gluten'], diets: ['vejetaryen', 'saglikli', 'ekonomik'], ingredients: ['Haşlanmış Nohut', 'Soğan', 'Yeşil Biber', 'Domates', 'Köri', 'Zeytinyağı', 'Bulgur'] },
+      { id: 'd6', type: 'dinner', title: 'Soya Soslu Tavuk & Karışık Sebzeli Wok', source: 'TikTok Viral', appliance: 'tava', time: '16 dk', cal: '450 kcal', protein: '42g', allergens: ['soya'], diets: ['protein', 'saglikli'], ingredients: ['Tavuk Göğsü', 'Brokoli', 'Havuç', 'Soya Sosu', 'Sarımsak Tozu', 'Ayçiçek Yağı'] },
+      { id: 'd7', type: 'dinner', title: 'Mercimek Çorbası & Fırınlanmış Kruton Ekmek', source: 'YouTube', appliance: 'blender', time: '30 dk', cal: '380 kcal', protein: '17g', allergens: ['gluten'], diets: ['vejetaryen', 'ekonomik', 'ev_yemegi'], ingredients: ['Kırmızı Mercimek', 'Havuç', 'Patates', 'Soğan', 'Salça', 'Kimyon', 'Nane', 'Zeytinyağı'] },
+      { id: 'd8', type: 'dinner', title: 'Izgara Hellim & Akdeniz Sebze Salatası', source: 'Instagram', appliance: 'grill', time: '12 dk', cal: '430 kcal', protein: '24g', allergens: ['sut'], diets: ['vejetaryen', 'saglikli'], ingredients: ['Hellim Peyniri', 'Salatalık', 'Cherry Domates', 'Bebek Ispanak', 'Zeytinyağı', 'Limon'] },
+      { id: 'd9', type: 'dinner', title: 'Fırında Baharatlı Tavuk Baget & Yoğurtlu Sos', source: 'YouTube', appliance: 'firin', time: '35 dk', cal: '510 kcal', protein: '40g', allergens: ['sut'], diets: ['protein', 'ekonomik', 'ev_yemegi'], ingredients: ['Tavuk Baget', 'Patates', 'Yunan Yoğurdu (Skyr)', 'Kırmızı Toz Biber', 'Kekik', 'Zeytinyağı'] },
+    ];
+
+    const PRODUCT_CATALOG = {
+      'Tavuk Göğsü': { pl: 'Pierś z kurczaka', cat: 'Et, Tavuk & Balık', unit: '500g', price: 15.99, disc: 0.25, badge: '-25%' },
+      'Tavuk Baget': { pl: 'Podudzia z kurczaka', cat: 'Et, Tavuk & Balık', unit: '1 kg', price: 12.99, disc: 0.20, badge: '-20%' },
+      'Dana Kıyma': { pl: 'Mięso mielone wołowe', cat: 'Et, Tavuk & Balık', unit: '400g', price: 16.49, disc: 0.15, badge: 'Aktüel' },
+      'Somon Fileto': { pl: 'Filet z łososia', cat: 'Et, Tavuk & Balık', unit: '250g', price: 19.99, disc: 0.22, badge: '-22%' },
+      'Yumurta': { pl: 'Jaja ściółkowe', cat: 'Süt Ürünleri & Yumurta', unit: '10 adet', price: 9.99, disc: 0.18, badge: '-18%' },
+      'Yunan Yoğurdu (Skyr)': { pl: 'Jogurt naturalny / Skyr', cat: 'Süt Ürünleri & Yumurta', unit: '400g', price: 5.49, disc: 0.20, badge: '2+1' },
+      'Kaşar / Gouda Peyniri': { pl: 'Ser Gouda plastry', cat: 'Süt Ürünleri & Yumurta', unit: '250g', price: 9.49, disc: 0.15, badge: 'Aktüel' },
+      'Beyaz Peynir': { pl: 'Ser typu Feta', cat: 'Süt Ürünleri & Yumurta', unit: '270g', price: 7.99, disc: 0, badge: '' },
+      'Twaróg (Lor Peyniri)': { pl: 'Twaróg półtłusty', cat: 'Süt Ürünleri & Yumurta', unit: '250g', price: 4.99, disc: 0.12, badge: '-12%' },
+      'Hellim Peyniri': { pl: 'Ser Halloumi', cat: 'Süt Ürünleri & Yumurta', unit: '225g', price: 11.99, disc: 0.20, badge: '-20%' },
+      'Krema': { pl: 'Śmietanka 30%', cat: 'Süt Ürünleri & Yumurta', unit: '200ml', price: 4.29, disc: 0, badge: '' },
+      'Badem Sütü': { pl: 'Napój migdałowy', cat: 'Süt Ürünleri & Yumurta', unit: '1L', price: 7.49, disc: 0.25, badge: '-25%' },
+      'Avokado': { pl: 'Awokado Hass', cat: 'Sebze & Meyve', unit: '1 adet', price: 5.99, disc: 0.30, badge: '-30%' },
+      'Muz': { pl: 'Banany', cat: 'Sebze & Meyve', unit: '1 kg', price: 6.99, disc: 0.28, badge: '-28%' },
+      'Elma': { pl: 'Jabłka polskie', cat: 'Sebze & Meyve', unit: '1 kg', price: 4.49, disc: 0.20, badge: '-20%' },
+      'Domates': { pl: 'Pomidory', cat: 'Sebze & Meyve', unit: '500g', price: 6.49, disc: 0.15, badge: 'Aktüel' },
+      'Cherry Domates': { pl: 'Pomidorki koktajlowe', cat: 'Sebze & Meyve', unit: '250g', price: 5.99, disc: 0.25, badge: '-25%' },
+      'Yeşil Biber': { pl: 'Papryka zielona', cat: 'Sebze & Meyve', unit: '2 adet', price: 5.49, disc: 0, badge: '' },
+      'Salatalık': { pl: 'Ogórek', cat: 'Sebze & Meyve', unit: '1 adet', price: 3.99, disc: 0, badge: '' },
+      'Bebek Ispanak': { pl: 'Szpinak baby', cat: 'Sebze & Meyve', unit: '125g', price: 4.99, disc: 0.20, badge: '-20%' },
+      'Brokoli': { pl: 'Brokuł', cat: 'Sebze & Meyve', unit: '1 adet', price: 5.99, disc: 0.25, badge: '-25%' },
+      'Havuç': { pl: 'Marchew', cat: 'Sebze & Meyve', unit: '500g', price: 2.99, disc: 0, badge: '' },
+      'Patates': { pl: 'Ziemniaki', cat: 'Sebze & Meyve', unit: '1 kg', price: 3.49, disc: 0.15, badge: '-15%' },
+      'Tatlı Patates': { pl: 'Bataty', cat: 'Sebze & Meyve', unit: '500g', price: 6.99, disc: 0.20, badge: 'Aktüel' },
+      'Soğan': { pl: 'Cebula', cat: 'Sebze & Meyve', unit: '500g', price: 2.79, disc: 0, badge: '' },
+      'Limon': { pl: 'Cytryna', cat: 'Sebze & Meyve', unit: '2 adet', price: 3.29, disc: 0, badge: '' },
+      'Dereotu': { pl: 'Koperek', cat: 'Sebze & Meyve', unit: '1 demet', price: 2.49, disc: 0, badge: '' },
+      'Yulaf Ezmesi': { pl: 'Płatki owsiane', cat: 'Bakliyat & Kuru Gıda', unit: '500g', price: 3.99, disc: 0.15, badge: '-15%' },
+      'Makarna': { pl: 'Makaron Penne', cat: 'Bakliyat & Kuru Gıda', unit: '500g', price: 4.99, disc: 0.20, badge: '2+1' },
+      'Pirinç': { pl: 'Ryż jaśminowy', cat: 'Bakliyat & Kuru Gıda', unit: '400g', price: 5.49, disc: 0, badge: '' },
+      'Bulgur': { pl: 'Kasza bulgur', cat: 'Bakliyat & Kuru Gıda', unit: '400g', price: 4.79, disc: 0, badge: '' },
+      'Kırmızı Mercimek': { pl: 'Soczewica czerwona', cat: 'Bakliyat & Kuru Gıda', unit: '400g', price: 5.29, disc: 0.15, badge: 'Aktüel' },
+      'Haşlanmış Nohut': { pl: 'Ciecierzyca w puszce', cat: 'Bakliyat & Kuru Gıda', unit: '400g', price: 4.29, disc: 0, badge: '' },
+      'Bal': { pl: 'Miód naturalny', cat: 'Fırın & Diğer', unit: '250g', price: 11.99, disc: 0, badge: '' },
+      'Ekşi Maya Ekmek': { pl: 'Chleb na zakwasie', cat: 'Fırın & Diğer', unit: '1 adet', price: 5.49, disc: 0, badge: '' },
+      'Tortilla Lavaş': { pl: 'Placki Tortilla', cat: 'Fırın & Diğer', unit: '6 adet', price: 6.49, disc: 0.18, badge: '-18%' },
+      'Tarçın': { pl: 'Cynamon', cat: 'Fırın & Diğer', unit: '1 paket', price: 2.99, disc: 0, badge: '' },
+    };
+
+    const RECIPE_DETAILS = {
+      b1: { prep: '5 dk', cook: '7 dk', difficulty: 'Kolay', theme: ['#064e3b', '#10b981', '#f59e0b'], emoji: '🥑',
+        steps: [
+          { text: 'Olgun avokadoyu ikiye bölün, çekirdeğini çıkarın ve tuz ile çatal yardımıyla ezin.', time: '2 dk', icon: '🥑' },
+          { text: 'Ekşi maya ekmek dilimlerini tavada veya tost makinesinde altın rengi alana kadar kızartın.', time: '2 dk', icon: '🍞' },
+          { text: 'Yumurtaları tuz ve karabiberle çırpıp zeytinyağında kısık ateşte kremsi kıvamda pişirin.', time: '4 dk', icon: '🍳' },
+          { text: 'Ekmeğin üzerine avokado püresi ve çırpılmış yumurtayı yerleştirip pul biber serpin.', time: '1 dk', icon: '✨' },
+        ]},
+      b2: { prep: '3 dk', cook: '5 dk', difficulty: 'Çok Kolay', theme: ['#78350f', '#f59e0b', '#10b981'], emoji: '🥣',
+        steps: [
+          { text: 'Yulaf ezmesini kaseye alın ve kaynar suyu üzerine ekleyip 3 dakika şişmesini bekleyin.', time: '3 dk', icon: '🫖' },
+          { text: 'Yunan yoğurdunu (Skyr) ekleyip kremsi bir kıvam alana kadar karıştırın.', time: '1 dk', icon: '🥄' },
+          { text: 'Dilimlenmiş muz, bal ve tarçın ekleyerek servis edin.', time: '2 dk', icon: '🍌' },
+        ]},
+      b3: { prep: '5 dk', cook: '10 dk', difficulty: 'Kolay', theme: ['#7f1d1d', '#ef4444', '#f59e0b'], emoji: '🍅',
+        steps: [
+          { text: 'Yeşil biberleri ince doğrayıp tereyağında 3 dakika yumuşayana kadar soteleyin.', time: '3 dk', icon: '🫑' },
+          { text: 'Küp doğranmış domatesleri ekleyip suyunu hafif çekene kadar pişirin.', time: '5 dk', icon: '🍅' },
+          { text: 'Tuz, karabiber ve pul biber ekleyin. Yumurtaları kırıp nazikçe karıştırın.', time: '4 dk', icon: '🍳' },
+        ]},
+      d1: { prep: '7 dk', cook: '15 dk', difficulty: 'Kolay', theme: ['#7c2d12', '#f97316', '#f59e0b'], emoji: '🍗',
+        steps: [
+          { text: 'Tavuk göğsünü doğrayıp zeytinyağı, kırmızı toz biber, sarımsak tozu ve tuz ile harmanlayın.', time: '4 dk', icon: '🧂' },
+          { text: 'Tatlı patatesleri parmak şeklinde doğrayıp aynı baharatlarla hafif yağlayın.', time: '3 dk', icon: '🍠' },
+          { text: 'Airfryer haznesinde 190°C’de patatesleri 8 dk, ardından tavuklarla birlikte 12 dk daha pişirin.', time: '15 dk', icon: '💨' },
+        ]},
+      d2: { prep: '5 dk', cook: '15 dk', difficulty: 'Kolay', theme: ['#451a03', '#f59e0b', '#fef08a'], emoji: '🍝',
+        steps: [
+          { text: 'Makarnayı tuzlu kaynar suda paket süresinden 1 dk eksik haşlayın.', time: '9 dk', icon: '🍝' },
+          { text: 'Küp tavukları zeytinyağında yüksek ateşte altın rengi alana kadar soteleyin.', time: '6 dk', icon: '🍗' },
+          { text: 'Krema, sarımsak tozu ve karabiberi ekleyip koyulaşınca makarnayla harmanlayın.', time: '4 dk', icon: '✨' },
+        ]},
+    };
+
+    // =========================================================================
+    // PERSISTENCE (localStorage) + BACKUP
+    // =========================================================================
+    function getPersistablePayload() {
+      return {
+        step: state.step,
+        appliances: state.appliances,
+        pantry: state.pantry,
+        budget: state.budget,
+        people: state.people,
+        allergens: state.allergens,
+        diets: state.diets,
+        market: state.market,
+        days: state.days,
+        mealPlan: state.mealPlan,
+        checkedItems: state.checkedItems,
+        completedSteps: state.completedSteps,
+        showSkipped: state.showSkipped,
+        lastSaved: new Date().toISOString(),
+      };
+    }
+
+    function saveState() {
+      try {
+        const payload = getPersistablePayload();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        state.lastSaved = payload.lastSaved;
+        const badge = document.getElementById('saved-badge');
+        if (badge) {
+          badge.innerHTML = '<span>Kaydedildi ✓</span>';
+          badge.classList.add('scale-105');
+          setTimeout(() => badge.classList.remove('scale-105'), 220);
+        }
+      } catch (e) {
+        console.warn('localStorage save failed:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object') return;
+        Object.keys(DEFAULT_STATE).forEach(k => {
+          if (data[k] !== undefined) state[k] = data[k];
+        });
+      } catch (e) {
+        console.warn('localStorage load failed:', e);
+      }
+    }
+
+    function openBackupModal() {
+      const jsonStr = JSON.stringify(getPersistablePayload(), null, 2);
+      const modal = document.getElementById('backup-modal');
+      const panel = document.getElementById('backup-modal-panel');
+      panel.innerHTML = `
+        <div class="px-5 py-4 bg-[#0b0f14] border-b border-borderSubtle flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">💾</span>
+            <div>
+              <h3 class="text-base font-bold text-white leading-none">Hafıza & Yedekleme</h3>
+              <p class="text-[11px] text-gray-400 mt-0.5">Tüm seçimler cihazında otomatik saklanır</p>
+            </div>
+          </div>
+          <button onclick="closeBackupModal()" class="w-8 h-8 rounded-lg bg-bgCard hover:bg-bgCardHover border border-borderSubtle text-gray-300 flex items-center justify-center">✕</button>
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="copyBackupJson()" class="px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5">
+              📋 Yedeği Kopyala
+            </button>
+            <button onclick="downloadBackupJson()" class="px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center justify-center gap-1.5">
+              ⬇️ JSON İndir
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-gray-300">Başka cihazdan yedek yükle (JSON yapıştır):</label>
+            <textarea id="backup-textarea" rows="6" class="w-full p-3 rounded-xl bg-[#0b0f14] border border-borderSubtle text-[11px] font-mono text-gray-300 focus:outline-none focus:border-emerald-500">${escapeHtml(jsonStr)}</textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-borderSubtle">
+            <button onclick="resetAllData()" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-semibold">
+              🗑️ Tüm Verileri Sıfırla
+            </button>
+            <button onclick="importBackupJson()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-xs font-bold">
+              ⬆️ Yedeği Yükle
+            </button>
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBackupModal() {
+      const modal = document.getElementById('backup-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyBackupJson() {
+      const ta = document.getElementById('backup-textarea');
+      if (!ta) return;
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('JSON yedeği panoya kopyalandı!', '📋');
+      } catch (e) {
+        showToast('Kopyalanamadı, manuel seçin.', '⚠️');
+      }
+    }
+
+    function downloadBackupJson() {
+      try {
+        const blob = new Blob([JSON.stringify(getPersistablePayload(), null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `market-asistani-yedek-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        showToast('Yedek dosyası indirildi!', '⬇️');
+      } catch (e) {
+        showToast('İndirme başarısız oldu.', '⚠️');
+      }
+    }
+
+    function importBackupJson() {
+      const ta = document.getElementById('backup-textarea');
+      if (!ta) return;
+      try {
+        const parsed = JSON.parse(ta.value);
+        if (!parsed || typeof parsed !== 'object') throw new Error('Geçersiz format');
+        Object.keys(DEFAULT_STATE).forEach(k => {
+          if (parsed[k] !== undefined) state[k] = parsed[k];
+        });
+        saveState();
+        closeBackupModal();
+        render();
+        showToast('Yedek başarıyla yüklendi!', '✓');
+      } catch (e) {
+        showToast('Geçersiz JSON formatı!', '⚠️');
+      }
+    }
+
+    function resetAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      Object.assign(state, JSON.parse(JSON.stringify(DEFAULT_STATE)));
+      closeBackupModal();
+      render();
+      showToast('Tüm veriler sıfırlandı', '🗑️');
+    }
+
+    function openPwaModal() {
+      const m = document.getElementById('pwa-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closePwaModal() {
+      const m = document.getElementById('pwa-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function showToast(msg, icon = '✓') {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.add('hidden');
+        t.classList.remove('flex');
+      }, 2400);
+    }
+
+    function toggleInArray(arr, val) {
+      const idx = arr.indexOf(val);
+      if (idx > -1) arr.splice(idx, 1);
+      else arr.push(val);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getSourceBadgeClass(source) {
+      if (source.includes('TikTok')) return 'bg-pink-500/15 text-pink-300 border-pink-500/30';
+      if (source.includes('YouTube')) return 'bg-red-500/15 text-red-300 border-red-500/30';
+      if (source.includes('Instagram')) return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+      return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+    }
+
+    function getApplianceName(id) {
+      const a = APPLIANCES.find(x => x.id === id);
+      return a ? a.name : id;
+    }
+
+    function createJarSvg(color, dark) {
+      return `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto">
+        <rect x="15" y="7" width="18" height="6" rx="2" fill="#9ca3af" stroke="#d1d5db" stroke-width="1"/>
+        <rect x="12" y="13" width="24" height="28" rx="6" fill="${dark}" fill-opacity="0.45" stroke="${color}" stroke-width="1.8"/>
+        <rect x="14" y="21" width="20" height="17" rx="4" fill="${color}" opacity="0.88"/>
+        <rect x="17" y="16" width="14" height="3" rx="1.5" fill="#fff" opacity="0.35"/>
+      </svg>`;
+    }
+
+    function getPantrySvg(svgType) {
+      const maps = {
+        oil_green: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><rect x="17" y="6" width="14" height="5" rx="2" fill="#a3e635"/><path d="M18 11h12l4 10v19a4 4 0 01-4 4H18a4 4 0 01-4-4V21l4-10z" fill="#15803d" stroke="#86efac" stroke-width="1.5"/><rect x="17" y="23" width="14" height="10" rx="2" fill="#fef08a" opacity="0.9"/><circle cx="24" cy="28" r="2.5" fill="#166534"/></svg>`,
+        oil_yellow: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><rect x="17" y="6" width="14" height="5" rx="2" fill="#fde047"/><path d="M18 11h12l4 10v19a4 4 0 01-4 4H18a4 4 0 01-4-4V21l4-10z" fill="#ca8a04" stroke="#fde047" stroke-width="1.5"/><rect x="17" y="23" width="14" height="10" rx="2" fill="#fef9c3" opacity="0.9"/><circle cx="24" cy="28" r="3" fill="#eab308"/></svg>`,
+        butter: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><rect x="8" y="26" width="32" height="12" rx="3" fill="#374151" stroke="#6b7280" stroke-width="1.5"/><path d="M12 18h24l2 10H10l2-10z" fill="#fde047" stroke="#fef08a" stroke-width="1.5"/><path d="M12 18h24v3H12z" fill="#fef9c3" opacity="0.8"/></svg>`,
+        salt: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><path d="M16 14h16l3 26a3 3 0 01-3 3H16a3 3 0 01-3-3l3-26z" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1.5"/><path d="M17 9h14v5H17z" fill="#6b7280"/><circle cx="21" cy="11.5" r="1" fill="#fff"/><circle cx="24" cy="11.5" r="1" fill="#fff"/><circle cx="27" cy="11.5" r="1" fill="#fff"/><rect x="17" y="24" width="14" height="9" rx="1.5" fill="#38bdf8" opacity="0.8"/></svg>`,
+        sugar: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><rect x="13" y="14" width="22" height="27" rx="4" fill="#f3f4f6" stroke="#d1d5db" stroke-width="1.5"/><rect x="16" y="8" width="16" height="6" rx="2" fill="#f43f5e"/><rect x="17" y="23" width="14" height="10" rx="2" fill="#fda4af" opacity="0.85"/></svg>`,
+        flour: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><path d="M14 10h20l3 30a2 2 0 01-2 2H13a2 2 0 01-2-2l3-30z" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/><path d="M14 10l4-4h12l4 4" fill="#fde68a"/><circle cx="24" cy="27" r="6" fill="#d97706" opacity="0.25"/></svg>`,
+        rice: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><path d="M12 13h24l3 27a3 3 0 01-3 3H12a3 3 0 01-3-3l3-27z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/><rect x="16" y="23" width="16" height="10" rx="2" fill="#0284c7" opacity="0.8"/></svg>`,
+        pasta: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><rect x="13" y="10" width="22" height="31" rx="4" fill="#fef08a" stroke="#eab308" stroke-width="1.5"/><line x1="19" y1="16" x2="19" y2="35" stroke="#ca8a04" stroke-width="2"/><line x1="24" y1="16" x2="24" y2="35" stroke="#ca8a04" stroke-width="2"/><line x1="29" y1="16" x2="29" y2="35" stroke="#ca8a04" stroke-width="2"/></svg>`,
+        vinegar: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><rect x="19" y="6" width="10" height="8" rx="1.5" fill="#fbbf24"/><path d="M19 14h10l5 10v16a3 3 0 01-3 3H17a3 3 0 01-3-3V24l5-10z" fill="#92400e" stroke="#fcd34d" stroke-width="1.5"/><rect x="17" y="26" width="14" height="8" rx="1.5" fill="#fef3c7"/></svg>`,
+        soy: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><rect x="19" y="6" width="10" height="7" rx="1.5" fill="#ef4444"/><path d="M18 13h12l4 11v16a3 3 0 01-3 3H17a3 3 0 01-3-3V24l4-11z" fill="#1c1917" stroke="#78716c" stroke-width="1.5"/><rect x="17" y="26" width="14" height="8" rx="1.5" fill="#dc2626" opacity="0.9"/></svg>`,
+        paste: `<svg viewBox="0 0 48 48" class="w-10 h-10 mx-auto"><rect x="13" y="13" width="22" height="27" rx="3" fill="#b91c1c" stroke="#fca5a5" stroke-width="1.5"/><rect x="12" y="9" width="24" height="5" rx="2" fill="#e5e7eb"/><circle cx="24" cy="27" r="6" fill="#ef4444" stroke="#fecaca" stroke-width="1.5"/></svg>`,
+        spice_dark: createJarSvg('#374151', '#1f2937'),
+        spice_red: createJarSvg('#ef4444', '#b91c1c'),
+        spice_flakes: createJarSvg('#dc2626', '#991b1b'),
+        spice_brown: createJarSvg('#b45309', '#78350f'),
+        spice_green: createJarSvg('#10b981', '#047857'),
+        spice_cream: createJarSvg('#fde68a', '#d97706'),
+        spice_light: createJarSvg('#fef3c7', '#f59e0b'),
+        spice_yellow: createJarSvg('#f59e0b', '#b45309'),
+        spice_mint: createJarSvg('#34d399', '#059669'),
+      };
+      return maps[svgType] || createJarSvg('#6b7280', '#374151');
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDER
+    // =========================================================================
+    function goToStep(stepNum) {
+      if (stepNum === 5 && state.mealPlan.length === 0) {
+        if (state.days.length === 0) {
+          showToast('Lütfen önce en az 1 gün seçin.', '⚠️');
+          return;
+        }
+        state.step = 5;
+        saveState();
+        startAnalysisAndGeneratePlan();
+        return;
+      }
+      if (stepNum === 6 && state.mealPlan.length === 0) {
+        showToast('Önce yemek planı oluşturmalısın.', '⚠️');
+        return;
+      }
+      state.step = Math.max(1, Math.min(6, stepNum));
+      saveState();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextStep() {
+      if (state.step === 4) {
+        if (state.days.length === 0) {
+          showToast('Lütfen en az 1 gün seçin.', '⚠️');
+          return;
+        }
+        state.step = 5;
+        saveState();
+        startAnalysisAndGeneratePlan();
+        return;
+      }
+      if (state.step < 6) {
+        state.step++;
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function prevStep() {
+      if (state.step > 1) {
+        state.step--;
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function renderStepper() {
+      const bar = document.getElementById('stepper-bar');
+      bar.innerHTML = STEPS.map(s => {
+        const active = state.step === s.id;
+        const done = state.step > s.id;
+        const cls = active
+          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold shadow-[0_0_12px_rgba(16,185,129,0.28)]'
+          : done
+            ? 'bg-bgCard border-emerald-500/30 text-gray-200 hover:border-emerald-400'
+            : 'bg-[#0f141d] border-borderSubtle text-gray-400 hover:text-gray-200';
+        return `
+          <button onclick="goToStep(${s.id})" class="flex-shrink-0 px-3 py-1.5 rounded-full border text-[11px] sm:text-xs flex items-center gap-1.5 transition-all ${cls}">
+            <span>${done ? '✓' : s.icon}</span>
+            <span>${s.id}. ${s.short}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      renderStepper();
+      const container = document.getElementById('app-content');
+      const btnBack = document.getElementById('btn-back');
+      const btnNext = document.getElementById('btn-next');
+      const btnNextLabel = document.getElementById('btn-next-label');
+      const footerHint = document.getElementById('footer-hint');
+
+      btnBack.disabled = state.step === 1 || state.isAnalyzing;
+      btnNext.style.display = state.step === 6 ? 'none' : 'flex';
+      btnNext.disabled = state.isAnalyzing;
+
+      if (state.step === 4) {
+        btnNextLabel.textContent = 'Analiz Et & Planla';
+        footerHint.textContent = `${state.days.length} gün × 2 öğün = ${state.days.length * 2} öğün`;
+      } else if (state.step === 5) {
+        btnNextLabel.textContent = 'Planı Onayla & Liste Çıkar';
+        footerHint.textContent = 'İstemediğin günü veya öğünü değiştirebilirsin';
+      } else {
+        btnNextLabel.textContent = 'İleri';
+        footerHint.textContent = '';
+      }
+
+      container.classList.remove('step-enter');
+      void container.offsetWidth;
+      container.classList.add('step-enter');
+
+      switch (state.step) {
+        case 1: container.innerHTML = renderStep1Kitchen(); break;
+        case 2: container.innerHTML = renderStep2Pantry(); break;
+        case 3: container.innerHTML = renderStep3BudgetDiet(); break;
+        case 4: container.innerHTML = renderStep4MarketDays(); break;
+        case 5: container.innerHTML = renderStep5MealPlan(); break;
+        case 6: container.innerHTML = renderStep6ShoppingList(); break;
+      }
+    }
+
+    // =========================================================================
+    // STEP 1: INTERACTIVE KITCHEN ROOM
+    // =========================================================================
+    function toggleAppliance(id) {
+      toggleInArray(state.appliances, id);
+      saveState();
+      render();
+    }
+
+    function renderStep1Kitchen() {
+      const sel = (id) => state.appliances.includes(id) ? 'selected' : '';
+      return `
+        <div class="space-y-5">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium mb-2.5">
+              Adım 1 • İnteraktif Mutfak Odası
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Mutfağında hangi aletler var?</h2>
+            <p class="text-xs sm:text-sm text-gray-400 mt-1">Odadaki aletlere veya alttaki butonlara dokun. Seçili olanlar neon zümrüt ışığıyla parlar.</p>
+          </div>
+
+          <div class="glass-card rounded-2xl p-2.5 sm:p-5 shadow-2xl overflow-hidden">
+            <svg viewBox="0 0 900 440" class="w-full h-auto rounded-xl select-none" style="background: linear-gradient(180deg, #111620 0%, #0b0f14 100%);">
+              <rect x="0" y="0" width="900" height="310" fill="#131822"/>
+              <g stroke="#1d2433" stroke-width="1">
+                <line x1="0" y1="210" x2="900" y2="210"/><line x1="0" y1="235" x2="900" y2="235"/>
+                <line x1="0" y1="260" x2="900" y2="260"/><line x1="150" y1="185" x2="150" y2="275"/>
+                <line x1="300" y1="185" x2="300" y2="275"/><line x1="450" y1="185" x2="450" y2="275"/>
+                <line x1="600" y1="185" x2="600" y2="275"/><line x1="750" y1="185" x2="750" y2="275"/>
+              </g>
+              <rect x="30" y="25" width="210" height="110" rx="8" fill="#1b2230" stroke="#2c3549" stroke-width="2"/>
+              <path d="M295 25 h150 v65 l25 35 h-200 l25 -35 z" fill="#212838" stroke="#364156" stroke-width="2"/>
+              <rect x="320" y="112" width="100" height="6" rx="3" fill="#10b981" opacity="0.28"/>
+              <rect x="520" y="25" width="350" height="110" rx="8" fill="#1b2230" stroke="#2c3549" stroke-width="2"/>
+              <rect x="15" y="268" width="870" height="22" rx="4" fill="#283042" stroke="#3f4961" stroke-width="1.5"/>
+              <rect x="25" y="290" width="850" height="135" rx="6" fill="#151b26" stroke="#262e3e" stroke-width="2"/>
+
+              <!-- MIKRODALGA -->
+              <g class="kitchen-appliance ${sel('mikrodalga')}" onclick="toggleAppliance('mikrodalga')">
+                <rect class="app-body app-outline" x="55" y="195" width="120" height="73" rx="8" fill="#1f2736" stroke="#475569" stroke-width="2"/>
+                <rect x="66" y="206" width="72" height="51" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+                <rect x="146" y="206" width="18" height="32" rx="3" fill="#334155"/>
+                <circle cx="155" cy="249" r="5" fill="#64748b"/>
+                <rect class="app-label-bg" x="65" y="166" width="100" height="22" rx="11" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="115" y="181" text-anchor="middle" font-size="11" fill="#cbd5e1">Mikrodalga</text>
+              </g>
+
+              <!-- BLENDER -->
+              <g class="kitchen-appliance ${sel('blender')}" onclick="toggleAppliance('blender')">
+                <rect class="app-body app-outline" x="200" y="232" width="46" height="36" rx="6" fill="#252f42" stroke="#475569" stroke-width="2"/>
+                <path class="app-outline" d="M205 232 l5 -48 h26 l5 48 z" fill="#1e293b" fill-opacity="0.7" stroke="#64748b" stroke-width="1.8"/>
+                <rect x="208" y="177" width="30" height="8" rx="3" fill="#334155"/>
+                <circle cx="223" cy="250" r="6" fill="#10b981" opacity="0.5"/>
+                <rect class="app-label-bg" x="185" y="148" width="76" height="22" rx="11" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="223" y="163" text-anchor="middle" font-size="11" fill="#cbd5e1">Blender</text>
+              </g>
+
+              <!-- OCAK -->
+              <g class="kitchen-appliance ${sel('ocak')}" onclick="toggleAppliance('ocak')">
+                <rect class="app-body app-outline" x="285" y="256" width="170" height="14" rx="4" fill="#111827" stroke="#475569" stroke-width="2"/>
+                <ellipse cx="325" cy="262" rx="22" ry="4" fill="#334155"/>
+                <ellipse cx="415" cy="262" rx="22" ry="4" fill="#334155"/>
+                <rect class="app-label-bg" x="342" y="166" width="56" height="22" rx="11" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="370" y="181" text-anchor="middle" font-size="11" fill="#cbd5e1">Ocak</text>
+              </g>
+
+              <!-- TENCERE SETI -->
+              <g class="kitchen-appliance ${sel('tencere')}" onclick="toggleAppliance('tencere')">
+                <rect class="app-body app-outline" x="298" y="216" width="58" height="40" rx="6" fill="#334155" stroke="#64748b" stroke-width="2"/>
+                <rect x="290" y="226" width="8" height="6" rx="2" fill="#475569"/>
+                <rect x="356" y="226" width="8" height="6" rx="2" fill="#475569"/>
+                <path d="M298 216 h58" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                <rect class="app-label-bg" x="292" y="190" width="70" height="20" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="327" y="204" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Tencere</text>
+              </g>
+
+              <!-- TAVA -->
+              <g class="kitchen-appliance ${sel('tava')}" onclick="toggleAppliance('tava')">
+                <rect class="app-body app-outline" x="380" y="240" width="62" height="16" rx="5" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                <line x1="442" y1="244" x2="472" y2="232" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+                <rect class="app-label-bg" x="383" y="212" width="56" height="20" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="411" y="226" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Tava</text>
+              </g>
+
+              <!-- FIRIN -->
+              <g class="kitchen-appliance ${sel('firin')}" onclick="toggleAppliance('firin')">
+                <rect class="app-body app-outline" x="288" y="302" width="164" height="114" rx="8" fill="#1f2736" stroke="#475569" stroke-width="2"/>
+                <rect x="302" y="314" width="136" height="14" rx="3" fill="#0f172a"/>
+                <rect x="304" y="336" width="132" height="66" rx="5" fill="#0b0f17" stroke="#334155" stroke-width="1.8"/>
+                <line x1="322" y1="346" x2="418" y2="346" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                <rect class="app-label-bg" x="342" y="362" width="56" height="22" rx="11" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="370" y="377" text-anchor="middle" font-size="11" fill="#cbd5e1">Fırın</text>
+              </g>
+
+              <!-- AIRFRYER -->
+              <g class="kitchen-appliance ${sel('airfryer')}" onclick="toggleAppliance('airfryer')">
+                <rect class="app-body app-outline" x="498" y="185" width="84" height="83" rx="16" fill="#1e2432" stroke="#475569" stroke-width="2"/>
+                <rect x="510" y="200" width="60" height="22" rx="5" fill="#0f172a"/>
+                <circle cx="540" cy="211" r="5" fill="#10b981" opacity="0.6"/>
+                <rect x="508" y="229" width="64" height="30" rx="6" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+                <rect x="526" y="238" width="28" height="6" rx="3" fill="#94a3b8"/>
+                <rect class="app-label-bg" x="500" y="156" width="80" height="22" rx="11" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="540" y="171" text-anchor="middle" font-size="11" fill="#cbd5e1">Airfryer</text>
+              </g>
+
+              <!-- TOST MAKINESI -->
+              <g class="kitchen-appliance ${sel('tost')}" onclick="toggleAppliance('tost')">
+                <rect class="app-body app-outline" x="605" y="226" width="84" height="42" rx="8" fill="#252f42" stroke="#475569" stroke-width="2"/>
+                <rect x="615" y="234" width="64" height="10" rx="3" fill="#334155"/>
+                <rect x="615" y="250" width="64" height="8" rx="2" fill="#0f172a"/>
+                <rect class="app-label-bg" x="602" y="196" width="90" height="22" rx="11" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="647" y="211" text-anchor="middle" font-size="11" fill="#cbd5e1">Tost Mak.</text>
+              </g>
+
+              <!-- GRILL / IZGARA -->
+              <g class="kitchen-appliance ${sel('grill')}" onclick="toggleAppliance('grill')">
+                <rect class="app-body app-outline" x="705" y="232" width="68" height="36" rx="6" fill="#1f2937" stroke="#475569" stroke-width="2"/>
+                <line x1="715" y1="242" x2="763" y2="242" stroke="#f59e0b" stroke-width="2" opacity="0.6"/>
+                <line x1="715" y1="250" x2="763" y2="250" stroke="#f59e0b" stroke-width="2" opacity="0.6"/>
+                <rect class="app-label-bg" x="705" y="202" width="68" height="22" rx="11" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="739" y="217" text-anchor="middle" font-size="11" fill="#cbd5e1">Izgara</text>
+              </g>
+
+              <!-- KETTLE -->
+              <g class="kitchen-appliance ${sel('kettle')}" onclick="toggleAppliance('kettle')">
+                <rect x="790" y="258" width="66" height="10" rx="3" fill="#334155"/>
+                <path class="app-body app-outline" d="M798 258 l6 -56 h38 l6 56 z" fill="#1f2937" stroke="#475569" stroke-width="2"/>
+                <path d="M844 216 q16 0 16 18 q0 14 -14 14" fill="none" stroke="#64748b" stroke-width="4.5" stroke-linecap="round"/>
+                <rect class="app-label-bg" x="782" y="170" width="82" height="22" rx="11" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                <text class="app-label-text" x="823" y="185" text-anchor="middle" font-size="11" fill="#cbd5e1">Su Isıtıcı</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            ${APPLIANCES.map(app => {
+              const active = state.appliances.includes(app.id);
+              return `
+                <button onclick="toggleAppliance('${app.id}')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all flex items-center gap-1.5 ${active ? 'bg-emerald-500/15 text-emerald-300 glow-emerald' : 'bg-bgCard text-gray-400 border-borderSubtle hover:border-gray-600'}">
+                  <span>${app.icon}</span><span>${app.name}</span>${active ? '<span class="text-emerald-400">✓</span>' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // STEP 2: PANTRY, SPICES & OILS
+    // =========================================================================
+    function togglePantry(id) {
+      toggleInArray(state.pantry, id);
+      saveState();
+      render();
+    }
+
+    function renderStep2Pantry() {
+      return `
+        <div class="space-y-5">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-medium mb-2.5">
+              Adım 2 • Kiler, Baharatlar & Yağlar
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Evde zaten olan ana malzemeler</h2>
+            <p class="text-xs sm:text-sm text-gray-400 mt-1">Seçtiklerin alışveriş listenden otomatik çıkarılır.</p>
+          </div>
+
+          <div class="space-y-5">
+            ${PANTRY_GROUPS.map(group => `
+              <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-3.5 pb-2 border-b border-borderSubtle">
+                  <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full ${group.color === 'amber' ? 'bg-amber-400' : 'bg-emerald-400'}"></span>
+                    ${group.title}
+                  </h3>
+                  <span class="text-xs text-gray-400">${group.items.filter(i => state.pantry.includes(i.id)).length} / ${group.items.length} seçili</span>
+                </div>
+                <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3">
+                  ${group.items.map(item => {
+                    const active = state.pantry.includes(item.id);
+                    const glowCls = active ? (group.color === 'amber' ? 'glow-amber bg-amber-500/10' : 'glow-emerald bg-emerald-500/10') : 'bg-[#0f141d] border-borderSubtle hover:border-gray-600';
+                    const iconGlow = active ? (group.color === 'amber' ? 'glow-icon-amber' : 'glow-icon-emerald') : 'opacity-60';
+                    return `
+                      <button onclick="togglePantry('${item.id}')" class="relative rounded-xl border p-2.5 sm:p-3 text-center transition-all flex flex-col items-center justify-between gap-1.5 ${glowCls}">
+                        ${active ? `<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full ${group.color === 'amber' ? 'bg-amber-400' : 'bg-emerald-400'} text-gray-950 text-[10px] font-bold flex items-center justify-center">✓</span>` : ''}
+                        <div class="${iconGlow} transition-all">${getPantrySvg(item.svg)}</div>
+                        <div>
+                          <div class="text-[11px] sm:text-xs font-medium ${active ? 'text-white' : 'text-gray-300'} leading-tight">${item.name}</div>
+                          <div class="text-[9px] sm:text-[10px] text-gray-500 mt-0.5 leading-tight">${item.pl}</div>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // STEP 3: BUDGET, PEOPLE, ALLERGENS & DIET
+    // =========================================================================
+    function updateBudget(val) {
+      state.budget = Math.max(50, Math.min(1000, parseInt(val) || 200));
+      document.getElementById('budget-display').textContent = `${state.budget} zł`;
+      document.getElementById('budget-slider').value = state.budget;
+      document.getElementById('budget-input').value = state.budget;
+      saveState();
+    }
+
+    function setPeople(n) {
+      state.people = Math.max(1, Math.min(6, n));
+      saveState();
+      render();
+    }
+
+    function toggleAllergen(id) {
+      if (id === 'none') state.allergens = ['none'];
+      else {
+        state.allergens = state.allergens.filter(x => x !== 'none');
+        toggleInArray(state.allergens, id);
+        if (state.allergens.length === 0) state.allergens = ['none'];
+      }
+      saveState();
+      render();
+    }
+
+    function toggleDiet(id) {
+      toggleInArray(state.diets, id);
+      if (state.diets.length === 0) state.diets = [id];
+      saveState();
+      render();
+    }
+
+    function renderStep3BudgetDiet() {
+      return `
+        <div class="space-y-5 max-w-3xl mx-auto">
+          <div class="text-center">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium mb-2.5">
+              Adım 3 • Bütçe, Kişi & Beslenme
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Bütçen ve beslenme tercihlerin</h2>
+          </div>
+
+          <!-- Budget & People -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="glass-card rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Toplam Bütçe (PLN)</h3>
+                <div id="budget-display" class="text-2xl font-extrabold text-emerald-400">${state.budget} zł</div>
+              </div>
+              <input id="budget-slider" type="range" min="50" max="1000" step="10" value="${state.budget}" oninput="updateBudget(this.value)" class="w-full" />
+              <div class="flex items-center justify-between gap-2 text-xs text-gray-400">
+                <span>50 – 1000 zł</span>
+                <div class="flex items-center gap-1.5">
+                  <input id="budget-input" type="number" min="50" max="1000" value="${state.budget}" onchange="updateBudget(this.value)" class="w-20 px-2 py-1 rounded-lg bg-[#0b0f14] border border-borderSubtle text-white text-xs font-bold text-center" />
+                  <span>zł</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-white">Kişi Sayısı</h3>
+                  <p class="text-[11px] text-gray-400">Miktarlar otomatik ölçeklenir</p>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <button onclick="setPeople(state.people - 1)" class="w-9 h-9 rounded-xl bg-[#0b0f14] hover:bg-bgCardHover border border-borderSubtle text-white font-bold">-</button>
+                  <span class="w-8 text-center text-xl font-extrabold text-white">${state.people}</span>
+                  <button onclick="setPeople(state.people + 1)" class="w-9 h-9 rounded-xl bg-[#0b0f14] hover:bg-bgCardHover border border-borderSubtle text-white font-bold">+</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-6 gap-1.5">
+                ${[1,2,3,4,5,6].map(n => `
+                  <button onclick="setPeople(${n})" class="py-1.5 rounded-lg text-xs font-semibold border transition-all ${state.people === n ? 'bg-amber-500/15 text-amber-300 glow-amber' : 'bg-[#0f141d] text-gray-400 border-borderSubtle'}">${n}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Allergens -->
+          <div class="glass-card rounded-2xl p-5 space-y-3.5">
+            <h3 class="text-sm font-bold text-white">Alerjen Kontrolü</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${ALLERGENS.map(a => {
+                const active = state.allergens.includes(a.id);
+                const isNone = a.id === 'none';
+                const glowCls = active ? (isNone ? 'glow-emerald bg-emerald-500/10' : 'glow-amber bg-amber-500/10') : 'bg-[#0f141d] border-borderSubtle hover:border-gray-600';
+                return `
+                  <button onclick="toggleAllergen('${a.id}')" class="rounded-xl border p-3 text-left transition-all flex items-center gap-2.5 ${glowCls}">
+                    <span class="text-xl">${a.icon}</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold text-white truncate">${a.name}</div>
+                      <div class="text-[10px] text-gray-400 truncate">${a.desc}</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Diets -->
+          <div class="glass-card rounded-2xl p-5 space-y-3.5">
+            <h3 class="text-sm font-bold text-white">Beslenme Ağırlığı</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              ${DIETS.map(d => {
+                const active = state.diets.includes(d.id);
+                return `
+                  <button onclick="toggleDiet('${d.id}')" class="rounded-xl border p-3.5 text-left transition-all flex items-center gap-3 ${active ? 'glow-emerald bg-emerald-500/10' : 'bg-[#0f141d] border-borderSubtle hover:border-gray-600'}">
+                    <span class="text-2xl">${d.icon}</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-white truncate">${d.name}</div>
+                      <div class="text-[10px] text-gray-400 truncate">${d.desc}</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // STEP 4: POLAND MARKET & DAYS
+    // =========================================================================
+    function selectMarket(id) {
+      state.market = id;
+      saveState();
+      render();
+    }
+
+    function toggleDay(day) {
+      toggleInArray(state.days, day);
+      saveState();
+      render();
+    }
+
+    function renderStep4MarketDays() {
+      const m = MARKETS.find(x => x.id === state.market) || MARKETS[0];
+      return `
+        <div class="space-y-6">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-medium mb-2.5">
+              Adım 4 • Polonya Marketi & Günler
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Marketini ve günleri seç</h2>
+          </div>
+
+          <!-- Markets -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${MARKETS.map(mk => {
+              const active = state.market === mk.id;
+              return `
+                <button onclick="selectMarket('${mk.id}')" class="rounded-2xl border p-3.5 text-left transition-all flex flex-col justify-between gap-2.5 ${active ? 'glow-emerald bg-emerald-500/10' : 'glass-card hover:border-gray-600'}">
+                  <div class="flex items-center justify-between">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${mk.color} flex items-center justify-center text-white font-extrabold text-base shadow">${mk.name.charAt(0)}</div>
+                    ${active ? '<span class="w-5 h-5 rounded-full bg-emerald-400 text-gray-950 text-xs font-bold flex items-center justify-center">✓</span>' : ''}
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-white">${mk.name}</div>
+                    <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded bg-white/5 text-gray-300 border border-white/10">${mk.badge}</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Days -->
+          <div class="glass-card rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">Haftanın Hangi Günleri? (Kahvaltı + Akşam)</h3>
+                <p class="text-[11px] text-gray-400 mt-0.5">Market: <strong class="text-amber-300">${m.name}</strong> • ${state.days.length} gün × 2 öğün = <strong class="text-emerald-400">${state.days.length * 2} öğün</strong></p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="state.days=[...DAYS]; saveState(); render();" class="px-3 py-1 rounded-lg bg-[#0f141d] border border-borderSubtle text-[11px] text-gray-300 hover:text-white">Tümü</button>
+                <button onclick="state.days=['Pazartesi','Salı','Çarşamba']; saveState(); render();" class="px-3 py-1 rounded-lg bg-[#0f141d] border border-borderSubtle text-[11px] text-gray-300 hover:text-white">3 Gün</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5">
+              ${DAYS.map(day => {
+                const active = state.days.includes(day);
+                return `
+                  <button onclick="toggleDay('${day}')" class="rounded-xl border py-3 px-2 text-center transition-all ${active ? 'glow-emerald bg-emerald-500/10 text-white font-bold' : 'bg-[#0f141d] border-borderSubtle text-gray-400'}">
+                    <div class="text-xs">${day}</div>
+                    <div class="text-[10px] mt-0.5 ${active ? 'text-emerald-300' : 'text-gray-500'}">${active ? '✓ Seçili' : '+ Seç'}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // STEP 5: DAILY MEAL PLAN + SWAP + RECIPE DETAILS MODAL
+    // =========================================================================
+    function getFilteredRecipes(type) {
+      const noAllergens = state.allergens.includes('none');
+      let list = RECIPES.filter(r => r.type === type);
+      if (!noAllergens) {
+        const safe = list.filter(r => !r.allergens.some(al => state.allergens.includes(al)));
+        if (safe.length > 0) list = safe;
+      }
+      const appMatch = list.filter(r => state.appliances.includes(r.appliance));
+      if (appMatch.length >= 2) list = appMatch;
+      return list;
+    }
+
+    function pickRandomRecipe(type, excludeIds = []) {
+      const pool = getFilteredRecipes(type);
+      const filtered = pool.filter(r => !excludeIds.includes(r.id));
+      const target = filtered.length > 0 ? filtered : pool;
+      return target[Math.floor(Math.random() * target.length)];
+    }
+
+    function startAnalysisAndGeneratePlan() {
+      state.isAnalyzing = true;
+      render();
+      setTimeout(() => {
+        const usedB = [], usedD = [];
+        state.mealPlan = state.days.map(day => {
+          const b = pickRandomRecipe('breakfast', usedB);
+          const d = pickRandomRecipe('dinner', usedD);
+          usedB.push(b.id);
+          usedD.push(d.id);
+          return { day, breakfast: b, dinner: d };
+        });
+        state.isAnalyzing = false;
+        saveState();
+        render();
+        showToast(`${state.days.length} günlük yemek planın hazır!`);
+      }, 1200);
+    }
+
+    function swapMeal(dayIndex, mealType) {
+      const entry = state.mealPlan[dayIndex];
+      if (!entry) return;
+      if (mealType === 'breakfast') {
+        entry.breakfast = pickRandomRecipe('breakfast', [entry.breakfast.id]);
+        showToast(`${entry.day} kahvaltısı yenilendi`, '🔄');
+      } else if (mealType === 'dinner') {
+        entry.dinner = pickRandomRecipe('dinner', [entry.dinner.id]);
+        showToast(`${entry.day} akşam yemeği yenilendi`, '🔄');
+      } else {
+        entry.breakfast = pickRandomRecipe('breakfast', [entry.breakfast.id]);
+        entry.dinner = pickRandomRecipe('dinner', [entry.dinner.id]);
+        showToast(`${entry.day} gününün tüm öğünleri yenilendi`, '🔄');
+      }
+      saveState();
+      render();
+    }
+
+    function renderStep5MealPlan() {
+      if (state.isAnalyzing) {
+        return `
+          <div class="flex flex-col items-center justify-center py-20 text-center space-y-5">
+            <div class="relative w-20 h-20 flex items-center justify-center">
+              <div class="absolute inset-0 rounded-full bg-emerald-500/20 pulse-glow"></div>
+              <div class="w-12 h-12 rounded-full border-4 border-emerald-500/30 border-t-emerald-400 animate-spin"></div>
+            </div>
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-white">YouTube, TikTok ve Instagram tarifleri hazırlanıyor...</h2>
+              <p class="text-sm text-gray-400 mt-1.5">Mutfak aletlerin, kiler malzemelerin ve market aktüelleri eşleştiriliyor.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      const m = MARKETS.find(x => x.id === state.market) || MARKETS[0];
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium mb-1.5">
+                Adım 5 • Günlük Yemek Planı
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">${state.mealPlan.length} Günlük Kişisel Menün</h2>
+              <p class="text-xs text-gray-400 mt-0.5">Market: <strong class="text-amber-300">${m.name}</strong> • İstemediğin günü veya öğünü değiştirebilirsin.</p>
+            </div>
+            <button onclick="nextStep()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-sm font-bold shadow-lg shadow-emerald-500/20 self-start sm:self-center">
+              Planı Onayla & Liste Çıkar →
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            ${state.mealPlan.map((entry, idx) => `
+              <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+                <div class="flex items-center justify-between border-b border-borderSubtle pb-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+                    <h3 class="text-base font-bold text-white">${idx + 1}. Gün (${entry.day})</h3>
+                  </div>
+                  <button onclick="swapMeal(${idx}, 'all')" class="text-xs px-3 py-1.5 rounded-lg bg-[#0f141d] hover:bg-bgCardHover border border-borderSubtle text-gray-300 hover:text-white transition-all">
+                    🔄 Günü Değiştir
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  ${renderMealCard(entry.breakfast, 'Kahvaltı', 'breakfast', idx)}
+                  ${renderMealCard(entry.dinner, 'Akşam Yemeği', 'dinner', idx)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMealCard(recipe, label, type, idx) {
+      return `
+        <div class="rounded-xl bg-[#0f141d] border border-borderSubtle p-4 flex flex-col justify-between gap-3 hover:border-emerald-500/30 transition-colors">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-wider ${type === 'breakfast' ? 'text-amber-400' : 'text-emerald-400'}">${type === 'breakfast' ? '☀️ ' : '🌙 '}${label}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${getSourceBadgeClass(recipe.source)}">${recipe.source}</span>
+            </div>
+            <h4 class="text-sm sm:text-base font-bold text-white leading-snug">${recipe.title}</h4>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-gray-400">
+              <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-300">🛠️ ${getApplianceName(recipe.appliance)}</span>
+              <span>⏱️ ${recipe.time}</span>
+              <span>🔥 ${recipe.cal}</span>
+              <span class="text-emerald-400 font-medium">💪 ${recipe.protein}</span>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-borderSubtle/60 flex items-center justify-between gap-2">
+            <button onclick="openRecipeModal(${idx}, '${type}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-1.5">
+              👁️ Detayları Gör
+            </button>
+            <button onclick="swapMeal(${idx}, '${type}')" class="text-xs font-medium text-amber-300 hover:text-amber-200 px-2 py-1.5 rounded-lg hover:bg-amber-500/10">
+              🔄 Değiştir
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RECIPE DETAIL MODAL (Gallery, Storyboard Player, Video Links, Steps)
+    // =========================================================================
+    function getRecipeDetails(recipe) {
+      if (RECIPE_DETAILS[recipe.id]) return RECIPE_DETAILS[recipe.id];
+      const isB = recipe.type === 'breakfast';
+      return {
+        prep: isB ? '4 dk' : '7 dk', cook: isB ? '8 dk' : '18 dk', difficulty: 'Kolay',
+        theme: isB ? ['#065f46', '#10b981', '#f59e0b'] : ['#1e293b', '#059669', '#f59e0b'],
+        emoji: isB ? '🍳' : '🍽️',
+        steps: [
+          { text: `Malzemeleri hazırlayın: ${recipe.ingredients.slice(0, 3).join(', ')} ürünlerini doğrayıp hazırlayın.`, time: '4 dk', icon: '🔪' },
+          { text: `${getApplianceName(recipe.appliance)} aletini hazırlayıp ana malzemeleri orta ısıda pişirin.`, time: '8 dk', icon: '🔥' },
+          { text: `Kalan malzemeleri (${recipe.ingredients.slice(3).join(', ') || 'baharatları'}) ekleyip karıştırın.`, time: '5 dk', icon: '🧂' },
+          { text: 'Sıcaklığını kontrol edip tabağa alın ve servis edin. Afiyet olsun!', time: '1 dk', icon: '✨' },
+        ]
+      };
+    }
+
+    function buildRecipeGallerySvg(recipe, details, slideIdx) {
+      const [c1, c2, c3] = details.theme;
+      const titles = ['Son Sunum', '1. Hazırlık', '2. Pişirme', '3. Servis'];
+      const icons = [details.emoji, details.steps[0]?.icon || '🔪', details.steps[1]?.icon || '🔥', '✨'];
+      const subs = [recipe.title, details.steps[0]?.text || 'Malzemeleri hazırlayın', details.steps[1]?.text || 'Pişirmeye geçin', details.steps[details.steps.length - 1]?.text || 'Sıcak servis edin'];
+      const sub = subs[slideIdx] || recipe.title;
+      return `
+        <svg viewBox="0 0 640 300" class="w-full h-full object-cover select-none">
+          <defs>
+            <linearGradient id="g_${recipe.id}_${slideIdx}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${c1}" /><stop offset="60%" stop-color="#0b0f14" /><stop offset="100%" stop-color="${c2}" stop-opacity="0.45" />
+            </linearGradient>
+          </defs>
+          <rect width="640" height="300" fill="url(#g_${recipe.id}_${slideIdx})" />
+          <circle cx="320" cy="138" r="82" fill="#0b0f14" fill-opacity="0.55" stroke="${c2}" stroke-opacity="0.6" stroke-width="2" />
+          <text x="320" y="158" text-anchor="middle" font-size="64">${icons[slideIdx] || details.emoji}</text>
+          <rect x="18" y="16" width="130" height="26" rx="13" fill="#000" fill-opacity="0.6" stroke="${c2}" stroke-opacity="0.5"/>
+          <text x="83" y="33" text-anchor="middle" font-size="11" font-weight="700" fill="#ecfdf5">${titles[slideIdx]}</text>
+          <rect x="0" y="242" width="640" height="58" fill="#000" fill-opacity="0.72" />
+          <text x="20" y="268" font-size="13.5" font-weight="700" fill="#fff">${escapeHtml(sub.slice(0, 72))}${sub.length > 72 ? '…' : ''}</text>
+          <text x="20" y="286" font-size="10.5" fill="#9ca3af">${recipe.source} • ${getApplianceName(recipe.appliance)} • ${recipe.cal} • ${recipe.protein} Protein</text>
+        </svg>
+      `;
+    }
+
+    function openRecipeModal(dayIdx, mealType) {
+      const entry = state.mealPlan[dayIdx];
+      if (!entry) return;
+      state.modalOpen = true;
+      state.modalRecipe = mealType === 'breakfast' ? entry.breakfast : entry.dinner;
+      state.modalDayIdx = dayIdx;
+      state.modalMealType = mealType;
+      state.modalGalleryIdx = 0;
+      stopModalPlayback();
+      const modal = document.getElementById('recipe-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      renderRecipeModal();
+    }
+
+    function closeRecipeModal() {
+      stopModalPlayback();
+      state.modalOpen = false;
+      const modal = document.getElementById('recipe-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function stepModalSlide(delta) {
+      state.modalGalleryIdx = (state.modalGalleryIdx + delta + 4) % 4;
+      renderRecipeModal();
+    }
+
+    function toggleModalPlayback() {
+      if (state.modalPlaying) { stopModalPlayback(); renderRecipeModal(); return; }
+      state.modalPlaying = true;
+      state.modalPlayTimer = setInterval(() => {
+        state.modalGalleryIdx = (state.modalGalleryIdx + 1) % 4;
+        renderRecipeModal();
+      }, 2200);
+      renderRecipeModal();
+    }
+
+    function stopModalPlayback() {
+      state.modalPlaying = false;
+      if (state.modalPlayTimer) { clearInterval(state.modalPlayTimer); state.modalPlayTimer = null; }
+    }
+
+    function toggleRecipeStep(recipeId, stepIdx) {
+      const key = `${recipeId}_${stepIdx}`;
+      state.completedSteps[key] = !state.completedSteps[key];
+      saveState();
+      renderRecipeModal();
+    }
+
+    function renderRecipeModal() {
+      const panel = document.getElementById('recipe-modal-panel');
+      const recipe = state.modalRecipe;
+      if (!recipe || !panel) return;
+      const details = getRecipeDetails(recipe);
+      const pantryNames = state.pantry.map(id => PANTRY_NAME_MAP[id]).filter(Boolean);
+      const q = encodeURIComponent(recipe.title + ' tarifi');
+      const ytUrl = `https://www.youtube.com/results?search_query=${q}`;
+      const ttUrl = `https://www.tiktok.com/search?q=${q}`;
+      const igUrl = `https://www.instagram.com/explore/tags/${encodeURIComponent(recipe.title.split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '') + 'tarifi')}/`;
+
+      panel.innerHTML = `
+        <div class="px-5 py-3.5 bg-[#0b0f14] border-b border-borderSubtle flex items-start justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${state.modalMealType === 'breakfast' ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}">${state.modalMealType === 'breakfast' ? '☀️ Kahvaltı' : '🌙 Akşam'}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${getSourceBadgeClass(recipe.source)}">${recipe.source}</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white leading-tight">${recipe.title}</h2>
+          </div>
+          <button onclick="closeRecipeModal()" class="w-8 h-8 rounded-lg bg-bgCard hover:bg-bgCardHover border border-borderSubtle text-gray-300 flex-shrink-0 flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+          <!-- Gallery / Storyboard -->
+          <div class="space-y-2.5">
+            <div class="relative rounded-2xl overflow-hidden border border-borderSubtle bg-black aspect-[2/1] max-h-64 w-full">
+              ${buildRecipeGallerySvg(recipe, details, state.modalGalleryIdx)}
+              <button onclick="stepModalSlide(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 text-white border border-white/15 flex items-center justify-center">‹</button>
+              <button onclick="stepModalSlide(1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 text-white border border-white/15 flex items-center justify-center">›</button>
+              <button onclick="toggleModalPlayback()" class="absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full ${state.modalPlaying ? 'bg-amber-500 text-gray-950' : 'bg-emerald-500 text-gray-950'} text-xs font-bold shadow">
+                ${state.modalPlaying ? '⏸ Durdur' : '▶ Storyboard Oynat'}
+              </button>
+            </div>
+            <div class="w-full h-1.5 bg-[#0b0f14] rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-400 transition-all duration-300" style="width:${(state.modalGalleryIdx + 1) * 25}%"></div>
+            </div>
+          </div>
+
+          <!-- Video Links -->
+          <div class="glass-card rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <span class="text-xs font-bold text-white">🎥 Nasıl Yapıldığını İzle:</span>
+            <div class="flex flex-wrap gap-2">
+              <a href="${ytUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 border border-red-500/40 text-red-200 text-xs font-semibold">▶ YouTube</a>
+              <a href="${ttUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-pink-600/20 hover:bg-pink-600/35 border border-pink-500/40 text-pink-200 text-xs font-semibold">♪ TikTok</a>
+              <a href="${igUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-purple-200 text-xs font-semibold">◎ Instagram</a>
+            </div>
+          </div>
+
+          <!-- Ingredients -->
+          <div class="space-y-2">
+            <h3 class="text-xs sm:text-sm font-bold text-white">🛒 Malzemeler (${state.people} Kişilik)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${recipe.ingredients.map(ing => {
+                const inP = pantryNames.includes(ing);
+                return `
+                  <div class="px-3 py-2 rounded-xl border flex items-center justify-between ${inP ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-[#0f141d] border-borderSubtle'}">
+                    <span class="text-xs text-gray-200">${ing}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${inP ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${inP ? 'Evde Var ✓' : 'Alınacak'}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Steps -->
+          <div class="space-y-2">
+            <h3 class="text-xs sm:text-sm font-bold text-white">👨‍🍳 Adım Adım Yapılışı</h3>
+            ${details.steps.map((st, idx) => {
+              const done = !!state.completedSteps[`${recipe.id}_${idx}`];
+              return `
+                <button onclick="toggleRecipeStep('${recipe.id}', ${idx})" class="w-full text-left p-3 rounded-xl border flex items-start gap-3 transition-all ${done ? 'bg-emerald-500/10 border-emerald-500/40 opacity-75' : 'bg-[#0f141d] border-borderSubtle'}">
+                  <div class="w-6 h-6 rounded-lg flex-shrink-0 flex items-center justify-center text-xs font-bold ${done ? 'bg-emerald-500 text-gray-950' : 'bg-bgCard text-emerald-400 border border-borderSubtle'}">${done ? '✓' : idx + 1}</div>
+                  <div class="flex-1">
+                    <p class="text-xs sm:text-sm ${done ? 'line-through text-gray-400' : 'text-gray-200'}">${st.icon} ${st.text}</p>
+                    <span class="text-[10px] text-amber-300/90">⏱ ${st.time}</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (state.modalOpen) closeRecipeModal();
+        closeBackupModal();
+        closePwaModal();
+      }
+    });
+
+    // =========================================================================
+    // STEP 6: SHOPPING LIST + AKTÜEL DISCOUNTS + OFFICIAL GAZETKA LINK
+    // =========================================================================
+    function buildShoppingList() {
+      const m = MARKETS.find(x => x.id === state.market) || MARKETS[0];
+      const pantryNames = state.pantry.map(id => PANTRY_NAME_MAP[id]).filter(Boolean);
+      const countMap = {};
+      const skipped = new Set();
+
+      state.mealPlan.forEach(entry => {
+        [...entry.breakfast.ingredients, ...entry.dinner.ingredients].forEach(ing => {
+          if (pantryNames.includes(ing)) skipped.add(ing);
+          else countMap[ing] = (countMap[ing] || 0) + 1;
+        });
+      });
+
+      const items = Object.keys(countMap).map(name => {
+        const info = PRODUCT_CATALOG[name] || { pl: '', cat: 'Fırın & Diğer', unit: '1 paket', price: 6.99, disc: 0, badge: '' };
+        const qtyMult = Math.max(1, Math.ceil((countMap[name] * state.people) / 3));
+        const origTotal = info.price * qtyMult;
+        const discRate = info.disc > 0 ? Math.min(0.40, +(info.disc * (m.discountRate / 0.20)).toFixed(2)) : 0;
+        const finalTotal = +(origTotal * (1 - discRate)).toFixed(2);
+        return {
+          name, pl: info.pl, cat: info.cat, unit: `${qtyMult}× ${info.unit}`,
+          origPrice: origTotal, finalPrice: finalTotal,
+          discountPct: Math.round(discRate * 100),
+          badge: discRate > 0 ? (info.badge || `-${Math.round(discRate * 100)}%`) : '',
+        };
+      });
+
+      return { items, skipped: Array.from(skipped), market: m };
+    }
+
+    function toggleCheckItem(name) {
+      state.checkedItems[name] = !state.checkedItems[name];
+      saveState();
+      render();
+    }
+
+    function copyShoppingList() {
+      const { items, market } = buildShoppingList();
+      const lines = [`Market Asistanı — ${market.name} Alışveriş Listesi`, '-----------------------------------'];
+      items.forEach(i => {
+        const discText = i.discountPct > 0 ? ` (${i.badge} -> ${i.finalPrice.toFixed(2)} zł)` : ` (${i.finalPrice.toFixed(2)} zł)`;
+        lines.push(`- ${i.name} [${i.pl}] (${i.unit})${discText}`);
+      });
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Liste panoya kopyalandı!', '📋'); }
+      catch (e) { showToast('Kopyalanamadı.', '⚠️'); }
+      document.body.removeChild(ta);
+    }
+
+    function renderStep6ShoppingList() {
+      const { items, skipped, market } = buildShoppingList();
+      const totalOrig = items.reduce((s, i) => s + i.origPrice, 0);
+      const totalFinal = items.reduce((s, i) => s + i.finalPrice, 0);
+      const savings = totalOrig - totalFinal;
+      const checkedCount = items.filter(i => state.checkedItems[i.name]).length;
+      const progressPct = items.length > 0 ? Math.round((checkedCount / items.length) * 100) : 0;
+
+      const categories = {};
+      items.forEach(i => {
+        if (!categories[i.cat]) categories[i.cat] = [];
+        categories[i.cat].push(i);
+      });
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-medium mb-1.5">
+                Adım 6 • ${market.name} Alışveriş Listesi & Aktüel
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">İndirimli Alışveriş Listen</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="${market.gazetkaUrl}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1.5">
+                📰 Resmi ${market.name} Broşürü ↗
+              </a>
+              <button onclick="copyShoppingList()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-xs font-bold">
+                📋 Listeyi Kopyala
+              </button>
+            </div>
+          </div>
+
+          <!-- Summary & Cart Progress -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="grid grid-cols-3 gap-3">
+              <div class="p-3 rounded-xl bg-[#0f141d] border border-borderSubtle">
+                <div class="text-[10px] sm:text-xs text-gray-400">Normal</div>
+                <div class="text-base sm:text-xl font-bold text-gray-400 line-through">${totalOrig.toFixed(2)} zł</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                <div class="text-[10px] sm:text-xs text-emerald-300">Tasarruf</div>
+                <div class="text-base sm:text-xl font-extrabold text-emerald-400">-${savings.toFixed(2)} zł</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0f141d] border border-emerald-500/40">
+                <div class="text-[10px] sm:text-xs text-gray-400">Tahmini</div>
+                <div class="text-base sm:text-xl font-extrabold text-white">${totalFinal.toFixed(2)} zł</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-gray-400">Sepet İlerlemesi (${checkedCount} / ${items.length} ürün)</span>
+                <span class="text-emerald-400 font-bold">%${progressPct}</span>
+              </div>
+              <div class="w-full h-2 bg-[#0b0f14] rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 rounded-full transition-all duration-300" style="width:${progressPct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Categorized List -->
+          <div class="space-y-3.5">
+            ${Object.keys(categories).map(cat => `
+              <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="px-4 py-2.5 bg-[#0f141d] border-b border-borderSubtle flex items-center justify-between">
+                  <h3 class="text-xs sm:text-sm font-bold text-white">${cat}</h3>
+                  <span class="text-[11px] text-gray-400">${categories[cat].length} ürün</span>
+                </div>
+                <div class="divide-y divide-borderSubtle/60">
+                  ${categories[cat].map(item => {
+                    const checked = !!state.checkedItems[item.name];
+                    return `
+                      <div onclick="toggleCheckItem('${item.name.replace(/'/g, "\\'")}')" class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-bgCardHover transition-colors ${checked ? 'opacity-50' : ''}">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <div class="w-5 h-5 rounded-md border flex-shrink-0 flex items-center justify-center ${checked ? 'bg-emerald-500 border-emerald-400 text-gray-950 font-bold text-xs' : 'border-gray-600 bg-[#0b0f14]'}">${checked ? '✓' : ''}</div>
+                          <div class="min-w-0">
+                            <div class="text-sm font-semibold text-white truncate ${checked ? 'line-through' : ''}">${item.name}</div>
+                            <div class="text-[11px] text-gray-400 truncate">${item.pl} • <span class="text-gray-300">${item.unit}</span></div>
+                          </div>
+                        </div>
+                        <div class="text-right flex-shrink-0 flex items-center gap-2">
+                          ${item.discountPct > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">${item.badge}</span>` : ''}
+                          <div>
+                            ${item.discountPct > 0 ? `<div class="text-[10px] text-gray-500 line-through">${item.origPrice.toFixed(2)} zł</div>` : ''}
+                            <div class="text-sm font-bold text-emerald-400">${item.finalPrice.toFixed(2)} zł</div>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          ${skipped.length > 0 ? `
+            <div class="glass-card rounded-2xl overflow-hidden">
+              <button onclick="state.showSkipped=!state.showSkipped; saveState(); render();" class="w-full px-4 py-3 flex items-center justify-between text-xs sm:text-sm text-gray-300">
+                <span>Evde zaten var (atlandı) — ${skipped.length} malzeme</span>
+                <span>${state.showSkipped ? 'Gizle ▲' : 'Göster ▼'}</span>
+              </button>
+              ${state.showSkipped ? `<div class="px-4 pb-3.5 pt-1 flex flex-wrap gap-1.5 border-t border-borderSubtle/60">${skipped.map(s => `<span class="text-xs px-2.5 py-1 rounded-lg bg-[#0f141d] border border-borderSubtle text-gray-400">${s}</span>`).join('')}</div>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      render();
+    });
+  </script>
+</body>
+</html>
