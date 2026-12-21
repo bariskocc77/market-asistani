@@ -1887,12 +1887,20 @@ async function fetchInfiniteRecipes({ targetCount = 12, mealType = 'dinner', die
   const style = document.createElement('style');
   style.textContent = `
     #ma-fab {
-      position: fixed; right: 18px; bottom: 18px; z-index: 9999;
+      position: fixed;
+      right: 16px;
+      bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      z-index: 9999;
       background: linear-gradient(135deg, #a855f7, #7e22ce);
-      color: #fff; border: none; border-radius: 999px;
-      padding: 12px 18px; font-weight: 700; cursor: pointer;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 15px;
+      font-weight: 700;
+      cursor: pointer;
       box-shadow: 0 0 20px rgba(168, 85, 247, 0.55);
-      font-family: system-ui, sans-serif; font-size: 14px;
+      font-family: system-ui, sans-serif;
+      font-size: 13px;
     }
     #ma-online-modal {
       position: fixed; inset: 0; z-index: 10000;
